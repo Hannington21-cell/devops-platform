@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:15
+    container_name: devops_db
+    environment:
+      POSTGRES_USER: devops_user
+      POSTGRES_PASSWORD: devops_pass
+      POSTGRES_DB: devops_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - //var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devops_user -d devops_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+ 
+  app: 
+    build: .
+    container_name: devops_app
+    environment:
+      DATABASE_URL: postgresql://devops_user:devops_pass@db:5432/devops_db
+      SECRET_KEY: your-super-secret-key-change-this-in-production
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - //var/run/docker.sock:/var/run/docker.sock
+
+  ssh_server:
+      image: lscr.io/linuxserver/openssh-server:latest
+      container_name: devops_ssh_test
+      environment:
+        - PUID=1000
+        - PGID=1000
+        - PASSWORD_ACCESS=true
+        - USER_NAME=testuser
+        - USER_PASSWORD=testpass
+      ports:
+        - "2222:2222"
+      volumes:
+        - //var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  postgres_data:
+
+
+
+    
